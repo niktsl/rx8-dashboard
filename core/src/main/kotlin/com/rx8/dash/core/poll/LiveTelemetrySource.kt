@@ -126,7 +126,7 @@ class LiveTelemetrySource(
         var hz = 0.0
         _status.value = ConnectionStatus(ConnectionState.CONNECTED, "Connected", s.adapterInfo, 0.0)
         while (currentCoroutineContext().isActive) {
-            val snapshot = sessionLock.withLock { poller.cycle() }
+            val snapshot = sessionLock.withLock { poller.cycle { _telemetry.value = it } }
             _telemetry.value = snapshot
             val now = clock.nowMs()
             val elapsed = now - windowStartMs

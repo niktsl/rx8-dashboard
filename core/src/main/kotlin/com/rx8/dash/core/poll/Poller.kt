@@ -19,9 +19,8 @@ import kotlin.math.max
 
 /**
  * Header-grouped scheduler. Within one [cycle] every request for a given [CanTarget] is issued
- * contiguously, so ATSH/ATCRA change at most once per group. Order per cycle:
- * TPMS batch (slow, opt-in) -> ENGINE Mode 22 batch (only when Mode 01 runs functional) -> main Mode 01 group.
- * The cycle therefore always ends on the main target, which restores ENGINE after a TPMS batch.
+ * contiguously, so ATSH/ATCRA change at most once per group. Fast Mode 01 requests run first; lower-priority
+ * Mode 22 and TPMS requests run afterward.
  *
  * Not thread-safe; driven from LiveTelemetrySource's single-threaded loop.
  */
@@ -98,7 +97,7 @@ class Poller(
         return false
     }
 
-    suspend fun cycle(): TelemetrySnapshot {
+    suspend fun cycle(onFastSnapshot: (TelemetrySnapshot) -> Unit = {}): TelemetrySnapshot {
         cycleCount++
         cycleDataCount = 0
         cycleFailures.clear()
@@ -120,7 +119,16 @@ class Poller(
         for ((target, defs) in groups) {
             if (defs.isEmpty()) continue
             used.add(target)
-            runGroup(target, defs)
+            if (target == mode01Target) {
+                val fast = defs.filter { it.tier == Tier.FAST }
+                if (fast.isNotEmpty()) {
+                    runGroup(target, fast)
+                    onFastSnapshot(snapshot())
+                }
+                runGroup(target, defs.filter { it.tier != Tier.FAST })
+            } else {
+                runGroup(target, defs)
+            }
         }
         plan = used
 
@@ -163,16 +171,17 @@ class Poller(
             .sortedBy { lastPolledMs[it] ?: Long.MIN_VALUE }
         val medium = if (multiPid) mediumDue else mediumDue.take(MAX_MEDIUM_PER_CYCLE)
 
-        if (tpms.isNotEmpty()) groups[CanTarget.TPMS] = tpms
         val main = ArrayList<PidDef>()
         main.addAll(fast)
         main.addAll(medium)
         if (mode01Target == CanTarget.ENGINE) {
             main.addAll(engineExt)
-        } else if (engineExt.isNotEmpty()) {
-            groups[CanTarget.ENGINE] = engineExt
         }
         groups[mode01Target] = main
+        if (mode01Target != CanTarget.ENGINE && engineExt.isNotEmpty()) {
+            groups[CanTarget.ENGINE] = engineExt
+        }
+        if (tpms.isNotEmpty()) groups[CanTarget.TPMS] = tpms
         return groups
     }
 
@@ -416,7 +425,8 @@ class Poller(
         const val PROBE_TIMEOUT_MS = 5000L
         const val REPROBE_INTERVAL_MS = 10_000L
         const val STALE_MS = 10_000L
-        const val MAX_MEDIUM_PER_CYCLE = 3
+        /** Keep medium work short so the next RPM/speed pass is not held up by a long request queue. */
+        const val MAX_MEDIUM_PER_CYCLE = 1
         const val MULTI_PID_CHUNK = 6
         const val MAX_FAILURES = 3
         const val MAX_CONSECUTIVE_TIMEOUTS = 3
