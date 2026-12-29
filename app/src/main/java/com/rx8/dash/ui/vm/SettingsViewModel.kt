@@ -114,7 +114,7 @@ class SettingsViewModel(private val app: Application, private val graph: AppGrap
                 _message.value = "Turn Bluetooth on to scan for OBD adapters."
                 return
             }
-            val scanner = adapter.bluetoothLeScanner
+            val scanner = adapter?.bluetoothLeScanner
             if (scanner == null) {
                 _message.value = "BLE scanning is unavailable on this device."
                 return
