@@ -109,7 +109,7 @@ class SettingsViewModel(private val app: Application, private val graph: AppGrap
     private fun startBleScan() {
         try {
             val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-            _bluetoothEnabled.value = adapter?.isEnabled == true
+            _bluetoothEnabled.value = adapter != null && adapter.isEnabled
             if (!_bluetoothEnabled.value) {
                 _message.value = "Turn Bluetooth on to scan for OBD adapters."
                 return
