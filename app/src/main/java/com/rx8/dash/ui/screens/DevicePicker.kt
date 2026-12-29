@@ -28,8 +28,10 @@ import com.rx8.dash.ui.vm.AdapterDevice
 fun DevicePickerDialog(
     devices: List<AdapterDevice>,
     scanning: Boolean,
+    bluetoothEnabled: Boolean,
     selectedAddress: String?,
     onRefresh: () -> Unit,
+    onEnableBluetooth: () -> Unit,
     onPick: (AdapterDevice) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -42,11 +44,15 @@ fun DevicePickerDialog(
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 if (devices.isEmpty()) {
                     Text(
-                        if (scanning) {
+                        when {
+                            !bluetoothEnabled -> "Bluetooth is off. Enable it to scan for OBD adapters."
+                            scanning -> {
                             "Scanning nearby Bluetooth devices. Keep the OBD adapter powered on."
-                        } else {
-                            "No adapters found yet. Turn the OBD adapter on and scan again. BLE adapters connect " +
-                                "through this app and do not need pairing in Android settings."
+                            }
+                            else -> {
+                                "No adapters found yet. Turn the OBD adapter on and scan again. BLE adapters connect " +
+                                    "through this app and do not need pairing in Android settings."
+                            }
                         },
                         color = c.textDim,
                     )
@@ -81,11 +87,17 @@ fun DevicePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onRefresh,
-                enabled = !scanning,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(if (scanning) "Scanning..." else "Scan") }
+            if (bluetoothEnabled) {
+                TextButton(
+                    onClick = onRefresh,
+                    enabled = !scanning,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(if (scanning) "Scanning..." else "Scan") }
+            } else {
+                TextButton(onClick = onEnableBluetooth, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Enable Bluetooth")
+                }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Close") }

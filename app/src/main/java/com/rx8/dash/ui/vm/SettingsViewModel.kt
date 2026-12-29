@@ -42,6 +42,9 @@ class SettingsViewModel(private val app: Application, private val graph: AppGrap
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
 
+    private val _bluetoothEnabled = MutableStateFlow(BluetoothDevices(app).isEnabled())
+    val bluetoothEnabled: StateFlow<Boolean> = _bluetoothEnabled.asStateFlow()
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
@@ -98,11 +101,16 @@ class SettingsViewModel(private val app: Application, private val graph: AppGrap
 
     fun stopDeviceScan() = stopScan()
 
+    fun reportBluetoothEnableFailure(message: String) {
+        _message.value = message
+    }
+
     @SuppressLint("MissingPermission")
     private fun startBleScan() {
         try {
             val adapter = (app.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-            if (adapter?.isEnabled != true) {
+            _bluetoothEnabled.value = adapter?.isEnabled == true
+            if (!_bluetoothEnabled.value) {
                 _message.value = "Turn Bluetooth on to scan for OBD adapters."
                 return
             }
@@ -143,6 +151,7 @@ class SettingsViewModel(private val app: Application, private val graph: AppGrap
                 stopScan()
             }
         } catch (e: SecurityException) {
+            _bluetoothEnabled.value = false
             _message.value = "Bluetooth scan permission was denied."
         } catch (e: RuntimeException) {
             _message.value = "Could not scan for Bluetooth adapters: ${e.message ?: "Bluetooth error"}"
