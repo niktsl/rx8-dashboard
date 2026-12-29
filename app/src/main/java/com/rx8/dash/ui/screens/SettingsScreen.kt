@@ -80,6 +80,7 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
     val settings by session.settings.collectAsStateWithLifecycle()
     val status by session.status.collectAsStateWithLifecycle()
     val devices by vm.devices.collectAsStateWithLifecycle()
+    val scanning by vm.scanning.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val s = settings ?: AppSettings()
@@ -110,9 +111,12 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
                     checked = s.demoMode,
                     onCheckedChange = { on -> vm.update { it.copy(demoMode = on) } },
                 )
-                KeyValueRow("Adapter", s.deviceAddress ?: "None selected")
+                KeyValueRow(
+                    "Adapter",
+                    s.deviceAddress?.let { "${if (s.deviceBle) "BLE" else "Classic"} / $it" } ?: "None selected",
+                )
                 BigButton(
-                    text = "Choose paired adapter",
+                    text = "Find OBD adapter",
                     onClick = { showDevices = true },
                     outlined = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -299,13 +303,18 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
     if (showDevices) {
         DevicePickerDialog(
             devices = devices,
+            scanning = scanning,
             selectedAddress = s.deviceAddress,
             onRefresh = { vm.refreshDevices() },
             onPick = { d ->
-                vm.update { it.copy(deviceAddress = d.address) }
+                vm.stopDeviceScan()
+                vm.update { it.copy(deviceAddress = d.address, deviceBle = d.isBle) }
                 showDevices = false
             },
-            onDismiss = { showDevices = false },
+            onDismiss = {
+                vm.stopDeviceScan()
+                showDevices = false
+            },
         )
     }
 

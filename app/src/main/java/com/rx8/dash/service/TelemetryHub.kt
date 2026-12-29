@@ -140,6 +140,7 @@ class TelemetryHub(
     private data class SourceKey(
         val demo: Boolean,
         val address: String?,
+        val ble: Boolean,
         val bluetoothOn: Boolean,
         val permission: Boolean,
         val fuel: FuelConfig,
@@ -219,6 +220,7 @@ class TelemetryHub(
         val key = SourceKey(
             demo = demo,
             address = s.deviceAddress,
+            ble = s.deviceBle,
             bluetoothOn = demo || bt,
             permission = demo || bluetooth.hasConnectPermission(),
             fuel = s.toFuelConfig(),
@@ -230,7 +232,7 @@ class TelemetryHub(
             val old = currentKey
             if (old == key) return
             // Leaving demo or changing adapter ends the current trip; a plain reconnect keeps it open.
-            val endsTrip = old != null && (old.demo != key.demo || old.address != key.address)
+            val endsTrip = old != null && (old.demo != key.demo || old.address != key.address || old.ble != key.ble)
             stopSourceLocked()
             currentKey = key
             if (endsTrip) finishTrip()
@@ -259,7 +261,7 @@ class TelemetryHub(
             else -> {
                 val address: String = key.address ?: return
                 LiveTelemetrySource(
-                    ioFactory = { openIo(address) },
+                    ioFactory = { openIo(address, key.ble) },
                     clock = clock,
                     config = key.poller,
                     backoff = BackoffSchedule(initialDelayMs = key.initialDelayMs),
@@ -300,14 +302,16 @@ class TelemetryHub(
         _status.value = ConnectionStatus(ConnectionState.DISCONNECTED)
     }
 
-    private suspend fun openIo(address: String): ElmIo {
+    private suspend fun openIo(address: String, ble: Boolean): ElmIo {
         val adapter = bluetooth.adapter() ?: throw ElmIoException("Bluetooth not available")
         if (!bluetooth.isEnabled()) throw ElmIoException("Bluetooth is off")
         if (!bluetooth.hasConnectPermission()) throw ElmIoException("Bluetooth permission not granted")
         val device = bluetooth.remoteDevice(address) ?: throw ElmIoException("Invalid adapter address")
-        val io = RfcommElmIo(device, adapter)
-        io.connect()
-        return io
+        return if (ble) {
+            BleElmIo(appContext, device).also { it.connect() }
+        } else {
+            RfcommElmIo(device, adapter).also { it.connect() }
+        }
     }
 
     private fun onSnapshot(snap: TelemetrySnapshot) {

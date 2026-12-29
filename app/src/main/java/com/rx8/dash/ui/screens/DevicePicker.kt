@@ -21,15 +21,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rx8.dash.ui.components.focusRing
 import com.rx8.dash.ui.theme.LocalDashColors
-import com.rx8.dash.ui.vm.BondedDevice
+import com.rx8.dash.ui.vm.AdapterDevice
 
-/** Lists already-paired Bluetooth devices; the OBD adapter must be paired in Android settings first. */
+/** Lists paired Bluetooth Classic devices and nearby, unpaired BLE devices. */
 @Composable
 fun DevicePickerDialog(
-    devices: List<BondedDevice>,
+    devices: List<AdapterDevice>,
+    scanning: Boolean,
     selectedAddress: String?,
     onRefresh: () -> Unit,
-    onPick: (BondedDevice) -> Unit,
+    onPick: (AdapterDevice) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val c = LocalDashColors.current
@@ -41,8 +42,12 @@ fun DevicePickerDialog(
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 if (devices.isEmpty()) {
                     Text(
-                        "No paired devices found. Pair the ELM327 adapter in Android Bluetooth settings first " +
-                            "(the PIN is usually 1234 or 0000), then reopen this list.",
+                        if (scanning) {
+                            "Scanning nearby Bluetooth devices. Keep the OBD adapter powered on."
+                        } else {
+                            "No adapters found yet. Turn the OBD adapter on and scan again. BLE adapters connect " +
+                                "through this app and do not need pairing in Android settings."
+                        },
                         color = c.textDim,
                     )
                 }
@@ -64,7 +69,11 @@ fun DevicePickerDialog(
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                 fontSize = 18.sp,
                             )
-                            Text(d.address, color = c.textDim, fontSize = 14.sp)
+                            Text(
+                                (if (d.isBle) "Bluetooth LE" else "Bluetooth Classic · paired") + " · " + d.address,
+                                color = c.textDim,
+                                fontSize = 14.sp,
+                            )
                         }
                         if (selected) Text("SELECTED", color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
@@ -72,7 +81,11 @@ fun DevicePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onRefresh, modifier = Modifier.heightIn(min = 48.dp)) { Text("Refresh") }
+            TextButton(
+                onClick = onRefresh,
+                enabled = !scanning,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(if (scanning) "Scanning..." else "Scan") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Close") }

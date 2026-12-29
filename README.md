@@ -1,6 +1,6 @@
 # RX-8 Dash v2
 
-Android dashboard for a Mazda RX-8 (Series 1 / Series 2) using an ELM327 Bluetooth Classic adapter. Built for a landscape tablet or head unit, with rotary-knob navigation. Kotlin 2.1, Jetpack Compose, Material3, Room, DataStore.
+Android dashboard for a Mazda RX-8 (Series 1 / Series 2) using an ELM327 Bluetooth adapter (Classic SPP or BLE). Built for a landscape tablet or head unit, with rotary-knob navigation. Kotlin 2.1, Jetpack Compose, Material3, Room, DataStore.
 
 ## Features
 - Live gauges (RPM, speed, coolant, intake air, load, throttle, voltage, fuel trims and more) with a configurable gauge layout and palettes.
@@ -26,11 +26,11 @@ The app never sends write, coding, or flash commands.
 4. Optionally download `room-schemas` and commit `app/schemas` to the repo.
 
 ## First run
-1. Pair the ELM327 in Android Bluetooth settings first (PIN is commonly 1234 or 0000).
-2. Grant Bluetooth (nearby devices) permission and, on older Android, location permission, which Bluetooth scanning requires.
+1. Turn on the ELM327 adapter. Classic adapters may need pairing in Android Bluetooth settings (PIN commonly 1234 or 0000); BLE adapters do not.
+2. Grant Bluetooth scan/connect permission and, on Android 6–11, location permission required by Android for BLE scanning.
 3. Disable battery optimization for the app so logging and the connection service are not killed.
 4. Grant notification access (Settings > Notifications > Notification access) to enable the media panel.
-5. Pick the adapter in the device picker, or enable Demo mode to try the UI.
+5. In Settings, scan for the OBD adapter, or enable Demo mode to try the UI.
 
 ## Knob mapping
 Default mapping (remappable in Settings): rotate = next/previous focus, press = select, back key = back. Rotary scroll events and D-pad/key events are both handled.

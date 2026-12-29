@@ -40,6 +40,7 @@ object KnobKeyCodes {
 data class AppSettings(
     // Connection
     val deviceAddress: String? = null,
+    val deviceBle: Boolean = false,
     val demoMode: Boolean = false,
     val extendedPids: Boolean = false,
     val tpms: Boolean = false,
