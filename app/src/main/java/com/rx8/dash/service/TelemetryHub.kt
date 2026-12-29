@@ -2,6 +2,7 @@ package com.rx8.dash.service
 
 import android.content.Context
 import android.util.Log
+import com.rx8.dash.bt.BleElmIo
 import com.rx8.dash.bt.BluetoothDevices
 import com.rx8.dash.bt.RfcommElmIo
 import com.rx8.dash.core.Alert
