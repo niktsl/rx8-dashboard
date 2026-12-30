@@ -51,6 +51,24 @@ class TripRepository(private val db: Rx8Database) {
         )
     }
 
+    /** Updates the visible trip totals without closing it. */
+    suspend fun updateTripProgress(tripId: Long, summary: TripSummary) {
+        val existing = tripDao.getById(tripId) ?: return
+        tripDao.update(
+            existing.copy(
+                startMs = summary.startMs,
+                distanceKm = finiteOr(summary.distanceKm, 0.0),
+                fuelLitres = finiteOr(summary.fuelLitres, 0.0),
+                avgSpeedKmh = finiteOr(summary.avgSpeedKmh, 0.0),
+                maxSpeedKmh = finiteOr(summary.maxSpeedKmh, 0.0),
+                maxRpm = finiteOr(summary.maxRpm, 0.0),
+                maxCoolantC = finiteOrNull(summary.maxCoolantC),
+                avgLPer100 = finiteOrNull(summary.avgLPer100),
+                coldStart = summary.coldStart,
+            ),
+        )
+    }
+
     /** Deletes a trip and its samples in one transaction. */
     suspend fun deleteTrip(tripId: Long) {
         db.withTransaction {

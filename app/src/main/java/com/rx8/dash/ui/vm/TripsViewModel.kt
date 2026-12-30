@@ -30,6 +30,10 @@ data class TripSeries(
     val rpm: List<Double?>,
     val speed: List<Double?>,
     val coolant: List<Double?>,
+    val fuelLph: List<Double?>,
+    val economyL100: List<Double?>,
+    val hasSpeedData: Boolean,
+    val hasFuelData: Boolean,
 )
 
 class TripsViewModel(app: Application, private val graph: AppGraph) : ViewModel() {
@@ -125,6 +129,18 @@ class TripsViewModel(app: Application, private val graph: AppGraph) : ViewModel(
             rpm = picked.map { it.rpm },
             speed = picked.map { it.speed },
             coolant = picked.map { it.coolant },
+            fuelLph = picked.map { it.fuelLph },
+            economyL100 = picked.map { sample ->
+                val lph = sample.fuelLph
+                val speed = sample.speed
+                if (lph != null && lph.isFinite() && speed != null && speed.isFinite() && speed >= 3.0) {
+                    lph / speed * 100.0
+                } else {
+                    null
+                }
+            },
+            hasSpeedData = samples.any { it.speed?.isFinite() == true },
+            hasFuelData = samples.any { it.fuelLph?.isFinite() == true },
         )
     }
 

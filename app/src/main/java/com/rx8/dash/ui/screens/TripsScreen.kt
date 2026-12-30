@@ -230,9 +230,22 @@ private fun TripDetails(
     DashCard {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Trip " + Fmt.dateTime(trip.startMs), color = c.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            KeyValueRow("Distance", Fmt.num(trip.distanceKm, 1) + " km")
-            KeyValueRow("Fuel", Fmt.num(trip.fuelLitres, 2) + " L")
-            KeyValueRow("Average economy", if (trip.avgLPer100 != null) Fmt.num(trip.avgLPer100, 1) + " L/100 km" else "--")
+            KeyValueRow(
+                "Distance",
+                if (series?.hasSpeedData == true) Fmt.num(trip.distanceKm, 1) + " km" else "-- (no speed data)",
+            )
+            KeyValueRow(
+                "Fuel",
+                if (series?.hasFuelData == true) Fmt.num(trip.fuelLitres, 2) + " L" else "-- (no fuel-flow data)",
+            )
+            KeyValueRow(
+                "Average economy",
+                if (series?.hasFuelData == true && trip.avgLPer100 != null) {
+                    Fmt.num(trip.avgLPer100, 1) + " L/100 km"
+                } else {
+                    "--"
+                },
+            )
             KeyValueRow("Average speed", Fmt.num(trip.avgSpeedKmh, 0) + " km/h")
             KeyValueRow("Max speed", Fmt.num(trip.maxSpeedKmh, 0) + " km/h")
             KeyValueRow("Max rpm", Fmt.num(trip.maxRpm, 0))
@@ -245,6 +258,8 @@ private fun TripDetails(
                 LineChart("RPM", "rpm", series.rpm, c.accent)
                 LineChart("Speed", "km/h", series.speed, c.info)
                 LineChart("Coolant", "°C", series.coolant, c.caution)
+                LineChart("Fuel flow", "L/h", series.fuelLph, c.accent)
+                LineChart("Instant economy", "L/100 km", series.economyL100, c.info)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
