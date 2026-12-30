@@ -31,6 +31,7 @@ object PidRegistry {
         PidDef(Metric.STFT, 0x01, 0x06, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> (d[0] - 128) * 100.0 / 128.0 },
         PidDef(Metric.LTFT, 0x01, 0x07, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> (d[0] - 128) * 100.0 / 128.0 },
         PidDef(Metric.MAF, 0x01, 0x10, CanTarget.ENGINE, Tier.MEDIUM, 2, true) { d -> ab(d) / 100.0 },
+        PidDef(Metric.FUEL_LEVEL, 0x01, 0x2F, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> d[0] * 100.0 / 255.0 },
         PidDef(Metric.VOLTAGE, 0x01, 0x42, CanTarget.ENGINE, Tier.MEDIUM, 2, true) { d -> ab(d) / 1000.0 },
         // Fuel system 1 status byte (A), raw: 1/4/8 open loop, 2 closed loop, 16 closed loop with fault.
         PidDef(Metric.FUEL_SYSTEM_STATUS, 0x01, 0x03, CanTarget.ENGINE, Tier.MEDIUM, 2, true) { d -> d[0].toDouble() },

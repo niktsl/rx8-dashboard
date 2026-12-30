@@ -178,6 +178,7 @@ internal fun isDanger(metric: Metric, value: Double, frac: Float): Boolean = whe
     Metric.COOLANT -> value >= 105.0
     Metric.INTAKE_AIR -> value >= 60.0
     Metric.VOLTAGE -> value < 12.0 || value > 15.0
+    Metric.FUEL_LEVEL -> value <= 10.0
     Metric.SPEED, Metric.RPM, Metric.THROTTLE, Metric.LOAD, Metric.FUEL_FLOW -> frac >= 0.9f
     else -> false
 }

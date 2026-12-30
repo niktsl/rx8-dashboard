@@ -19,6 +19,8 @@ data class FuelConfig(
     companion object {
         const val DEFAULT_DENSITY_G_PER_L: Double = 740.0
         const val DEFAULT_STOICH: Double = 14.7
+        /** Approximate RX-8 tank capacity; the sender and tank shape make remaining fuel an estimate. */
+        const val RX8_TANK_CAPACITY_LITRES: Double = 61.0
 
         /** <3750 base, 3750–5500 SSV, 5500–7250 APV, >7250 VDI. */
         val DEFAULT_STAGING_K: List<Pair<Int, Double>> = listOf(

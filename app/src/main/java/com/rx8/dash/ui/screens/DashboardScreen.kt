@@ -46,6 +46,7 @@ import com.rx8.dash.ui.components.AlertBanner
 import com.rx8.dash.ui.components.ArcGauge
 import com.rx8.dash.ui.components.ConnectionChip
 import com.rx8.dash.ui.components.Fmt
+import com.rx8.dash.ui.components.FuelRemainingReadout
 import com.rx8.dash.ui.components.LayoutSwitchChip
 import com.rx8.dash.ui.components.MediaMiniPanel
 import com.rx8.dash.ui.components.RotorEmblem
@@ -176,6 +177,10 @@ fun DashboardScreen(session: SessionViewModel, graph: AppGraph, modifier: Modifi
                     }
                 }
                 MediaMiniPanel(controller = graph.mediaController)
+                FuelRemainingReadout(
+                    levelPercent = snap[Metric.FUEL_LEVEL],
+                    litres = snap[Metric.FUEL_REMAINING],
+                )
             }
         }
     }

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rx8.dash.media.MediaAccessState
 import com.rx8.dash.media.MediaPanelController
 import com.rx8.dash.ui.theme.LocalDashColors
 
@@ -44,7 +45,12 @@ fun MediaMiniPanel(controller: MediaPanelController, modifier: Modifier = Modifi
     val artist: String = np?.artist?.toString() ?: ""
     MediaMiniPanelContent(
         title = title,
-        subtitle = if (artist.isNotBlank()) artist else state.toString().replace('_', ' ').lowercase(),
+        subtitle = when {
+            artist.isNotBlank() -> artist
+            np == null && state == MediaAccessState.CONNECTED -> "Tap play to open Spotify"
+            np?.packageName == MediaPanelController.SPOTIFY_PACKAGE -> "Spotify"
+            else -> state.toString().replace('_', ' ').lowercase()
+        },
         onPrevious = { controller.previous() },
         onPlay = { controller.play() },
         onPause = { controller.pause() },

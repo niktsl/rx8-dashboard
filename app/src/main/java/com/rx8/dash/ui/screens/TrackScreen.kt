@@ -34,6 +34,7 @@ import com.rx8.dash.ui.components.AlertBanner
 import com.rx8.dash.ui.components.BarReadout
 import com.rx8.dash.ui.components.ConnectionChip
 import com.rx8.dash.ui.components.Fmt
+import com.rx8.dash.ui.components.FuelRemainingReadout
 import com.rx8.dash.ui.components.LayoutSwitchChip
 import com.rx8.dash.ui.components.SegmentedBar
 import com.rx8.dash.ui.components.QuarterRpmGauge
@@ -187,6 +188,11 @@ fun TrackScreen(session: SessionViewModel, graph: AppGraph, modifier: Modifier =
                         fontStyle = FontStyle.Italic,
                     )
                 }
+                FuelRemainingReadout(
+                    levelPercent = snap[Metric.FUEL_LEVEL],
+                    litres = snap[Metric.FUEL_REMAINING],
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             // Right: tachometer and warm-up

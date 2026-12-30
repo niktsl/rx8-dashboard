@@ -2,6 +2,7 @@ package com.rx8.dash.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -178,25 +179,17 @@ class MediaPanelController(context: Context) {
 
     // ---- Transport ----
 
-    fun play() {
-        controller?.transportControls?.play()
-    }
+    fun play() = dispatch(MediaAction.PLAY)
 
-    fun pause() {
-        controller?.transportControls?.pause()
-    }
+    fun pause() = dispatch(MediaAction.PAUSE)
 
     fun playPause() {
         if (_nowPlaying.value?.isPlaying == true) pause() else play()
     }
 
-    fun next() {
-        controller?.transportControls?.skipToNext()
-    }
+    fun next() = dispatch(MediaAction.NEXT)
 
-    fun previous() {
-        controller?.transportControls?.skipToPrevious()
-    }
+    fun previous() = dispatch(MediaAction.PREVIOUS)
 
     // ---- Sessions ----
 
@@ -242,12 +235,41 @@ class MediaPanelController(context: Context) {
     }
 
     private fun pick(controllers: List<MediaController>): MediaController? {
-        if (controllers.isEmpty()) return null
-        val spotify = controllers.filter { it.packageName == SPOTIFY_PACKAGE }
-        return spotify.firstOrNull { isPlaying(it) }
-            ?: controllers.firstOrNull { isPlaying(it) }
-            ?: spotify.firstOrNull()
-            ?: controllers.first()
+        val choice = choosePreferredMediaSession(
+            controllers.map { MediaSessionCandidate(it.packageName, isPlaying(it)) },
+        ) ?: return null
+        return controllers[choice]
+    }
+
+    private fun openSpotify() {
+        try {
+            val intent = appContext.packageManager.getLaunchIntentForPackage(SPOTIFY_PACKAGE)
+            if (intent == null) {
+                Log.w(TAG, "Spotify is not installed or has no launch activity")
+                return
+            }
+            appContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Could not open Spotify", e)
+        }
+    }
+
+    private fun dispatch(action: MediaAction) {
+        val selected = controller
+        routeMediaAction(
+            hasSession = selected != null,
+            action = action,
+            openSpotify = ::openSpotify,
+        ) { command ->
+            selected?.transportControls?.let { controls ->
+                when (command) {
+                    MediaAction.PLAY -> controls.play()
+                    MediaAction.PAUSE -> controls.pause()
+                    MediaAction.NEXT -> controls.skipToNext()
+                    MediaAction.PREVIOUS -> controls.skipToPrevious()
+                }
+            }
+        }
     }
 
     private fun selectController(next: MediaController?) {
@@ -263,6 +285,7 @@ class MediaPanelController(context: Context) {
                 // Ignore.
             }
         }
+
         controller = next
         if (next != null) {
             try {
@@ -271,6 +294,7 @@ class MediaPanelController(context: Context) {
                 Log.w(TAG, "registerCallback failed", e)
             }
         }
+
         publish()
     }
 
@@ -315,5 +339,35 @@ class MediaPanelController(context: Context) {
         private const val TAG = "MediaPanel"
         const val SPOTIFY_PACKAGE = "com.spotify.music"
         const val WATCHDOG_INTERVAL_MS: Long = 30_000L
+    }
+}
+
+internal data class MediaSessionCandidate(val packageName: String, val isPlaying: Boolean)
+
+internal enum class MediaAction {
+    PLAY,
+    PAUSE,
+    NEXT,
+    PREVIOUS,
+}
+
+internal fun choosePreferredMediaSession(sessions: List<MediaSessionCandidate>): Int? {
+    val spotify = sessions.indices.filter { sessions[it].packageName == MediaPanelController.SPOTIFY_PACKAGE }
+    return spotify.firstOrNull { sessions[it].isPlaying }
+        ?: spotify.firstOrNull()
+        ?: sessions.indices.firstOrNull { sessions[it].isPlaying }
+        ?: sessions.indices.firstOrNull()
+}
+
+internal fun routeMediaAction(
+    hasSession: Boolean,
+    action: MediaAction,
+    openSpotify: () -> Unit,
+    sendToSession: (MediaAction) -> Unit,
+) {
+    if (hasSession) {
+        sendToSession(action)
+    } else if (action == MediaAction.PLAY) {
+        openSpotify()
     }
 }

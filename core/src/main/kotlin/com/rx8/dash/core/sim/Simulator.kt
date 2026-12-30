@@ -7,6 +7,7 @@ import com.rx8.dash.core.ConnectionStatus
 import com.rx8.dash.core.Metric
 import com.rx8.dash.core.TelemetrySnapshot
 import com.rx8.dash.core.TelemetrySource
+import com.rx8.dash.core.fuel.FuelConfig
 import com.rx8.dash.core.fuel.FuelModel
 import com.rx8.dash.core.fuel.FuelPath
 import kotlinx.coroutines.CoroutineScope
@@ -224,6 +225,9 @@ class Simulator(
             values[Metric.MAF] = maf
             values[Metric.VOLTAGE] = volts
             values[Metric.FUEL_SYSTEM_STATUS] = fuelStatus.toDouble()
+            values[Metric.FUEL_LEVEL] = SIMULATED_FUEL_LEVEL_PERCENT
+            values[Metric.FUEL_REMAINING] =
+                SIMULATED_FUEL_LEVEL_PERCENT * FuelConfig.RX8_TANK_CAPACITY_LITRES / 100.0
             values[Metric.COMMANDED_LAMBDA] = lambdaCmd
             values[Metric.WIDEBAND_LAMBDA] = lambdaMeas
             values[Metric.TIMING_ADVANCE] = timing
@@ -239,16 +243,19 @@ class Simulator(
                     lowConfidence.add(Metric.ECONOMY)
                 }
             }
+            lowConfidence.add(Metric.FUEL_REMAINING)
             return TelemetrySnapshot(nowMs, values, SUPPORTED, lowConfidence)
         }
     }
 
     companion object {
         const val TICK_MS = 100L
+        private const val SIMULATED_FUEL_LEVEL_PERCENT = 62.0
 
         val SUPPORTED: Set<Metric> = setOf(
             Metric.RPM, Metric.SPEED, Metric.THROTTLE, Metric.COOLANT, Metric.INTAKE_AIR, Metric.LOAD,
-            Metric.STFT, Metric.LTFT, Metric.MAF, Metric.VOLTAGE, Metric.FUEL_SYSTEM_STATUS,
+            Metric.STFT, Metric.LTFT, Metric.MAF, Metric.VOLTAGE, Metric.FUEL_SYSTEM_STATUS, Metric.FUEL_LEVEL,
+            Metric.FUEL_REMAINING,
             Metric.COMMANDED_LAMBDA, Metric.WIDEBAND_LAMBDA, Metric.TIMING_ADVANCE,
             Metric.FUEL_FLOW, Metric.ECONOMY,
         )

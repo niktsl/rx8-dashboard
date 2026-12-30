@@ -10,7 +10,7 @@ import kotlin.math.roundToLong
 /** Locale-stable number formatting for gauges and lists. */
 object Fmt {
     fun decimals(m: Metric): Int = when (m) {
-        Metric.RPM, Metric.SPEED, Metric.COOLANT, Metric.INTAKE_AIR, Metric.OIL_TEMP_AUX,
+        Metric.RPM, Metric.SPEED, Metric.COOLANT, Metric.INTAKE_AIR, Metric.OIL_TEMP_AUX, Metric.FUEL_LEVEL,
         Metric.THROTTLE, Metric.LOAD, Metric.FUEL_SYSTEM_STATUS -> 0
         Metric.COMMANDED_LAMBDA, Metric.WIDEBAND_LAMBDA -> 2
         else -> 1

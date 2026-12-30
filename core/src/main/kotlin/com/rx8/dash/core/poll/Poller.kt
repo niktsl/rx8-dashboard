@@ -8,6 +8,7 @@ import com.rx8.dash.core.ElmTimeoutException
 import com.rx8.dash.core.Metric
 import com.rx8.dash.core.TelemetrySnapshot
 import com.rx8.dash.core.elm.Elm327Session
+import com.rx8.dash.core.fuel.FuelConfig
 import com.rx8.dash.core.fuel.FuelModel
 import com.rx8.dash.core.fuel.FuelPath
 import com.rx8.dash.core.pid.PidDef
@@ -370,6 +371,7 @@ class Poller(
             set.add(Metric.FUEL_FLOW)
             set.add(Metric.ECONOMY)
         }
+        if (Metric.FUEL_LEVEL in set) set.add(Metric.FUEL_REMAINING)
         return set
     }
 
@@ -410,6 +412,10 @@ class Poller(
                 lowConfidence.add(Metric.FUEL_FLOW)
                 lowConfidence.add(Metric.ECONOMY)
             }
+        }
+        values[Metric.FUEL_LEVEL]?.let { level ->
+            values[Metric.FUEL_REMAINING] = level.coerceIn(0.0, 100.0) * FuelConfig.RX8_TANK_CAPACITY_LITRES / 100.0
+            lowConfidence.add(Metric.FUEL_REMAINING)
         }
         return TelemetrySnapshot(
             timestampMs = clock.nowMs(),

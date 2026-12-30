@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Change only with a matching update to every implementer.
  */
 
-/** Raw byte pipe to an ELM327. Android implements it over RFCOMM; tests use a fake. */
+/** Raw byte pipe to an ELM327. Android implements it over Bluetooth Classic RFCOMM or BLE GATT; tests use a fake. */
 interface ElmIo {
     /** Writes [command] followed by '\r'. */
     suspend fun write(command: String)
@@ -73,6 +73,8 @@ enum class Metric(val label: String, val unit: String, val min: Double, val max:
     MAF("MAF", "g/s", 0.0, 300.0),
     VOLTAGE("Battery", "V", 10.0, 16.0),
     FUEL_SYSTEM_STATUS("Fuel loop", "", 0.0, 255.0),
+    FUEL_LEVEL("Fuel level", "%", 0.0, 100.0),
+    FUEL_REMAINING("Fuel remaining", "L", 0.0, 61.0),
     COMMANDED_LAMBDA("Cmd λ", "λ", 0.5, 1.5),
     WIDEBAND_LAMBDA("λ (O2)", "λ", 0.5, 1.5),
     TIMING_ADVANCE("Timing", "°", -20.0, 50.0),

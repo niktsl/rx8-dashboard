@@ -94,6 +94,25 @@ class PollerTest {
     }
 
     @Test
+    fun fuelLevelAndEstimatedLitresArePolledAndReported() = runTest {
+        val io = FakeElmIo(responder = FakeElmIo.rx8Responder())
+        val rig = Rig(io)
+        rig.session.initialize()
+        rig.poller.prepare()
+
+        val snapshot = rig.poller.cycle()
+
+        assertTrue(io.requests.any { it.command == "012F" })
+        assertEquals(128.0 * 100.0 / 255.0, snapshot[Metric.FUEL_LEVEL]!!, 1e-9)
+        assertEquals(
+            (128.0 * 100.0 / 255.0) * FuelConfig.RX8_TANK_CAPACITY_LITRES / 100.0,
+            snapshot[Metric.FUEL_REMAINING]!!,
+            1e-9,
+        )
+        assertTrue(Metric.FUEL_REMAINING in snapshot.lowConfidence)
+    }
+
+    @Test
     fun tpmsValuesAreDecodedAndLowConfidence() = runTest {
         val io = FakeElmIo(responder = FakeElmIo.rx8Responder())
         val rig = Rig(io, PollerConfig(tpmsEnabled = true))
