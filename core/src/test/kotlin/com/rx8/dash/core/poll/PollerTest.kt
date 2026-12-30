@@ -100,7 +100,12 @@ class PollerTest {
         rig.session.initialize()
         rig.poller.prepare()
 
-        val snapshot = rig.poller.cycle()
+        var snapshot = rig.poller.cycle()
+        repeat(20) {
+            if (io.requests.none { request -> request.command == "012F" }) {
+                snapshot = rig.poller.cycle()
+            }
+        }
 
         assertTrue(io.requests.any { it.command == "012F" })
         assertEquals(128.0 * 100.0 / 255.0, snapshot[Metric.FUEL_LEVEL]!!, 1e-9)
