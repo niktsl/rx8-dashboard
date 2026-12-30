@@ -364,6 +364,7 @@ class TelemetryHub(
                 if (snap.timestampMs - t.lastSampleMs >= SAMPLE_INTERVAL_MS) {
                     t.lastSampleMs = snap.timestampMs
                     tripRepository.recordSample(t.id, snap)
+                    tripRepository.updateTripProgress(t.id, t.accumulator.summary())
                 }
             }
             t.engineWasRunning = engineRunning
