@@ -52,6 +52,7 @@ class SettingsRepository(context: Context) {
 
     private object Keys {
         val DEVICE_ADDRESS = stringPreferencesKey("device_address")
+        val DEVICE_BLE = booleanPreferencesKey("device_ble")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
         val EXTENDED_PIDS = booleanPreferencesKey("extended_pids")
         val TPMS = booleanPreferencesKey("tpms")
@@ -71,6 +72,7 @@ class SettingsRepository(context: Context) {
         val series = SettingsCodec.decodeSeries(p[Keys.SERIES])
         return AppSettings(
             deviceAddress = p[Keys.DEVICE_ADDRESS]?.takeIf { it.isNotBlank() },
+            deviceBle = p[Keys.DEVICE_BLE] ?: defaults.deviceBle,
             demoMode = p[Keys.DEMO_MODE] ?: defaults.demoMode,
             extendedPids = p[Keys.EXTENDED_PIDS] ?: defaults.extendedPids,
             tpms = p[Keys.TPMS] ?: defaults.tpms,
@@ -90,6 +92,7 @@ class SettingsRepository(context: Context) {
     private fun writePreferences(p: MutablePreferences, s: AppSettings) {
         val address = s.deviceAddress
         if (address.isNullOrBlank()) p.remove(Keys.DEVICE_ADDRESS) else p[Keys.DEVICE_ADDRESS] = address
+        p[Keys.DEVICE_BLE] = s.deviceBle
         p[Keys.DEMO_MODE] = s.demoMode
         p[Keys.EXTENDED_PIDS] = s.extendedPids
         p[Keys.TPMS] = s.tpms

@@ -60,7 +60,7 @@ class PollerTest {
             // Every cycle ends on the main (engine) target.
             assertEquals(CanTarget.ENGINE, rig.session.currentTarget)
             if (CanTarget.TPMS in rig.poller.plan) {
-                assertEquals(listOf(CanTarget.TPMS, CanTarget.ENGINE), rig.poller.plan)
+                assertEquals(listOf(CanTarget.ENGINE, CanTarget.TPMS), rig.poller.plan)
                 assertTrue(cycleRequests.filter { it.header == "751" }.all { it.filter == "759" })
             }
             assertTrue(cycleRequests.filter { it.header == "7E0" }.all { it.filter == "7E8" })
@@ -71,6 +71,26 @@ class PollerTest {
         // TPMS appeared, and the oil-pressure placeholder DID was never sent.
         assertTrue(io.requests.any { it.header == "751" && it.command == "22C901" })
         assertFalse(io.requests.any { it.command == "220000" })
+    }
+
+    @Test
+    fun pollsRpmAndSpeedBeforeLowerPriorityRequestsAndPublishesThemImmediately() = runTest {
+        val io = FakeElmIo(responder = FakeElmIo.rx8Responder())
+        val rig = Rig(io, PollerConfig(extendedEnabled = true, slowIntervalMs = 1000))
+        rig.session.initialize()
+        rig.poller.prepare()
+        io.requests.clear()
+        var requestsAtFastSnapshot = emptyList<String>()
+        var fastSnapshotRpm: Double? = null
+
+        rig.poller.cycle { snapshot ->
+            requestsAtFastSnapshot = io.requests.map { it.command }
+            fastSnapshotRpm = snapshot[Metric.RPM]
+        }
+
+        assertEquals(listOf("010C", "010D"), requestsAtFastSnapshot)
+        assertEquals(1726.0, fastSnapshotRpm!!, 1e-9)
+        assertTrue(io.requests.size > requestsAtFastSnapshot.size)
     }
 
     @Test

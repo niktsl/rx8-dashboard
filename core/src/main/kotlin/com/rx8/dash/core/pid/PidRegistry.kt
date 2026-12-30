@@ -24,7 +24,7 @@ object PidRegistry {
     val standard: List<PidDef> = listOf(
         PidDef(Metric.RPM, 0x01, 0x0C, CanTarget.ENGINE, Tier.FAST, 2, true) { d -> ab(d) / 4.0 },
         PidDef(Metric.SPEED, 0x01, 0x0D, CanTarget.ENGINE, Tier.FAST, 1, true) { d -> d[0].toDouble() },
-        PidDef(Metric.THROTTLE, 0x01, 0x11, CanTarget.ENGINE, Tier.FAST, 1, true) { d -> d[0] * 100.0 / 255.0 },
+        PidDef(Metric.THROTTLE, 0x01, 0x11, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> d[0] * 100.0 / 255.0 },
         PidDef(Metric.COOLANT, 0x01, 0x05, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> d[0] - 40.0 },
         PidDef(Metric.INTAKE_AIR, 0x01, 0x0F, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> d[0] - 40.0 },
         PidDef(Metric.LOAD, 0x01, 0x04, CanTarget.ENGINE, Tier.MEDIUM, 1, true) { d -> d[0] * 100.0 / 255.0 },

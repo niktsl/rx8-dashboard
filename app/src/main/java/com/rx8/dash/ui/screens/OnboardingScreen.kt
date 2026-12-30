@@ -54,8 +54,12 @@ private fun granted(context: Context, permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
 private fun readState(context: Context): PermissionState {
-    val bluetooth = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-        (granted(context, Manifest.permission.BLUETOOTH_CONNECT) && granted(context, Manifest.permission.BLUETOOTH_SCAN))
+    val bluetooth = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            granted(context, Manifest.permission.BLUETOOTH_CONNECT) && granted(context, Manifest.permission.BLUETOOTH_SCAN)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M -> granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        else -> true
+    }
     val notifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         granted(context, Manifest.permission.POST_NOTIFICATIONS)
     val listener = try {
@@ -112,10 +116,12 @@ fun OnboardingScreen(onContinue: () -> Unit, onDemo: () -> Unit, modifier: Modif
             fontSize = 16.sp,
         )
 
-        val btText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            "Nearby devices (Bluetooth connect and scan) so the app can open the paired OBD adapter."
-        } else {
-            "Bluetooth is granted at install on this Android version."
+        val btText = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                "Nearby devices permission lets the app scan for BLE adapters and connect to OBD devices."
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ->
+                "Location while using the app is required by Android to scan for BLE adapters."
+            else -> "Bluetooth scanning is granted at install on this Android version."
         }
         PermissionRow(
             title = "Bluetooth",
@@ -127,6 +133,8 @@ fun OnboardingScreen(onContinue: () -> Unit, onDemo: () -> Unit, modifier: Modif
                     bluetoothLauncher.launch(
                         arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN),
                     )
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    bluetoothLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION))
                 }
             },
         )
@@ -181,7 +189,7 @@ fun OnboardingScreen(onContinue: () -> Unit, onDemo: () -> Unit, modifier: Modif
         }
         if (!state.bluetooth) {
             Text(
-                "Grant Bluetooth to continue with a real adapter, or use demo mode with simulated data.",
+                "Grant the Bluetooth scan/connect permissions to use a real adapter, or use demo mode.",
                 color = LocalDashColors.current.textDim,
                 fontSize = 14.sp,
             )

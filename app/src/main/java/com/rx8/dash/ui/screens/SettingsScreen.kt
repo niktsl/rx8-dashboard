@@ -1,5 +1,9 @@
 package com.rx8.dash.ui.screens
 
+import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.view.KeyEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,6 +84,8 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
     val settings by session.settings.collectAsStateWithLifecycle()
     val status by session.status.collectAsStateWithLifecycle()
     val devices by vm.devices.collectAsStateWithLifecycle()
+    val scanning by vm.scanning.collectAsStateWithLifecycle()
+    val bluetoothEnabled by vm.bluetoothEnabled.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val s = settings ?: AppSettings()
@@ -96,6 +102,14 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importBackup(uri)
     }
+    val enableBluetoothLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            vm.refreshDevices()
+        } else {
+            vm.reportBluetoothEnableFailure("Bluetooth was not enabled. Enable it to scan for OBD adapters.")
+            vm.refreshDevices()
+        }
+    }
 
     ScreenColumn(title = "Settings", modifier = modifier) {
         MessageBar(message = message, onDismiss = { vm.clearMessage() })
@@ -110,9 +124,12 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
                     checked = s.demoMode,
                     onCheckedChange = { on -> vm.update { it.copy(demoMode = on) } },
                 )
-                KeyValueRow("Adapter", s.deviceAddress ?: "None selected")
+                KeyValueRow(
+                    "Adapter",
+                    s.deviceAddress?.let { "${if (s.deviceBle) "BLE" else "Classic"} / $it" } ?: "None selected",
+                )
                 BigButton(
-                    text = "Choose paired adapter",
+                    text = "Find OBD adapter",
                     onClick = { showDevices = true },
                     outlined = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -299,13 +316,28 @@ fun SettingsScreen(session: SessionViewModel, modifier: Modifier = Modifier) {
     if (showDevices) {
         DevicePickerDialog(
             devices = devices,
+            scanning = scanning,
+            bluetoothEnabled = bluetoothEnabled,
             selectedAddress = s.deviceAddress,
             onRefresh = { vm.refreshDevices() },
+            onEnableBluetooth = {
+                try {
+                    enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                } catch (e: ActivityNotFoundException) {
+                    vm.reportBluetoothEnableFailure("This device cannot show the Bluetooth enable prompt.")
+                } catch (e: SecurityException) {
+                    vm.reportBluetoothEnableFailure("Bluetooth permission is required to enable Bluetooth.")
+                }
+            },
             onPick = { d ->
-                vm.update { it.copy(deviceAddress = d.address) }
+                vm.stopDeviceScan()
+                vm.update { it.copy(deviceAddress = d.address, deviceBle = d.isBle) }
                 showDevices = false
             },
-            onDismiss = { showDevices = false },
+            onDismiss = {
+                vm.stopDeviceScan()
+                showDevices = false
+            },
         )
     }
 
